@@ -1,0 +1,112 @@
+c换
+        function goToContacts() { document.getElementById('stage-home').classList.add('hidden-stage'); document.getElementById('stage-contacts').classList.remove('hidden-stage'); loadFamilyData(); }
+        function goToHome() { document.getElementById('stage-contacts').classList.add('hidden-stage'); document.getElementById('stage-home').classList.remove('hidden-stage'); }
+
+        // 数据读写
+        function loadFamilyData() { const saved = localStorage.getItem('carelink_contacts'); if (saved) { familyMembers = JSON.parse(saved); } renderFamilyGrid(); }
+        function saveFamilyData() { localStorage.setItem('carelink_contacts', JSON.stringify(familyMembers)); }
+
+        // 渲染大头照列表
+        function renderFamilyGrid() {
+            const grid = document.getElementById('family-grid');
+            grid.innerHTML = ''; 
+
+            familyMembers.forEach(member => {
+                const card = document.createElement('div');
+                card.className = 'contact-card';
+                // 点卡片拨号
+                card.onclick = () => { window.location.href = `tel:${member.phone}`; };
+
+                const avatar = document.createElement('div');
+                avatar.className = 'avatar-circle';
+                if (member.avatar) { avatar.style.backgroundImage = `url(${member.avatar})`; } else { avatar.innerText = '📞'; }
+
+                const nameDiv = document.createElement('div');
+                nameDiv.className = 'contact-name';
+                nameDiv.innerText = member.name;
+
+                const deleteBtn = document.createElement('button');
+                deleteBtn.className = 'delete-btn';
+                deleteBtn.innerText = '✕';
+                deleteBtn.onclick = (e) => {
+                    e.stopPropagation(); 
+                    if(confirm(`确定要删除 ${member.name} 吗？`)) {
+                        familyMembers = familyMembers.filter(m => m.id !== member.id);
+                        saveFamilyData(); renderFamilyGrid();
+                    }
+                };
+
+                card.appendChild(deleteBtn);
+                card.appendChild(avatar);
+                card.appendChild(nameDiv);
+                grid.appendChild(card);
+            });
+
+            const addCard = document.createElement('div');
+            addCard.className = 'contact-card add-card';
+            addCard.onclick = () => { document.getElementById('file-uploader').click(); }; 
+            addCard.innerHTML = `<div class="avatar-circle" style="background:transparent; border-color:#9C27B0; font-size:45px; color:#9C27B0;">➕</div><div class="contact-name" style="color:#9C27B0;">添加家人</div>`;
+            grid.appendChild(addCard);
+        }
+
+        // --- 🌟 核心修复：图片处理与弹窗 ---
+        
+        // 1. 选中照片后触发
+        function handleImageSelected(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                // 读取完毕后，执行“图片压缩黑科技”
+                compressImage(e.target.result, 300, function(compressedBase64) {
+                    currentCompressedImage = compressedBase64; // 把压缩好的照片存起来
+                    // 弹出我们自己写的高级弹窗
+                    document.getElementById('input-modal').classList.add('active');
+                    event.target.value = ''; // 清空输入框
+                });
+            };
+            reader.readAsDataURL(file);
+        }
+
+        // 2. 在弹窗里点击“保存”
+        function confirmSaveContact() {
+            const name = document.getElementById('temp-name').value.trim();
+            const phone = document.getElementById('temp-phone').value.trim();
+
+            if(!name || !phone) { alert("称呼和电话都要填写哦！"); return; }
+
+            // 存入数组
+            familyMembers.push({ id: Date.now(), name: name, phone: phone, avatar: currentCompressedImage });
+            saveFamilyData(); // 存入浏览器包包
+            renderFamilyGrid(); // 刷新画面
+            closeModal(); // 关掉弹窗
+        }
+
+        // 3. 关闭弹窗并清空输入
+        function closeModal() {
+            document.getElementById('input-modal').classList.remove('active');
+            document.getElementById('temp-name').value = '';
+            document.getElementById('temp-phone').value = '';
+            currentCompressedImage = "";
+        }
+
+        // 🌟 黑科技：用 Canvas 把大图片缩小（防止撑爆手机存储）
+        function compressImage(base64Str, maxWidth, callback) {
+            let img = new Image();
+            img.src = base64Str;
+            img.onload = function() {
+                let canvas = document.createElement('canvas');
+                let ratio = maxWidth / img.width;
+                canvas.width = maxWidth;
+                canvas.height = img.height * ratio;
+                let ctx = canvas.getContext('2d');
+                ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+                // 输出质量压缩为原来的 60%，体积瞬间变小几十倍
+                callback(canvas.toDataURL('image/jpeg', 0.6)); 
+            };
+        }
+
+        window.onload = loadFamilyData;
+    </script>
+</body>
