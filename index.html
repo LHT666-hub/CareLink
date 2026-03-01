@@ -1,4 +1,112 @@
-c换
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="极简生活舱">
+    <title>CareLink | 极简生活舱</title>
+    
+    <style>
+        /* 基础样式保持不变 */
+        body { background-color: #F0F4F8; font-family: -apple-system, sans-serif; margin: 0; display: flex; justify-content: center; align-items: center; height: 100vh; overflow: hidden; }
+        .app-container { width: 100%; max-width: 400px; height: 100vh; position: relative; background: #F0F4F8; }
+        .stage { position: absolute; top: 0; left: 0; width: 100%; height: 100%; transition: all 0.3s; opacity: 1; visibility: visible; display: flex; flex-direction: column; }
+        .hidden-stage { opacity: 0; visibility: hidden; transform: scale(0.95); }
+
+        /* 主界面 */
+        .launcher-grid { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 20px; flex-grow: 1; padding: 25px; }
+        .main-btn { border-radius: 35px; display: flex; flex-direction: column; justify-content: center; align-items: center; color: white; border: none; cursor: pointer; box-shadow: 0 10px 25px rgba(0,0,0,0.15); transition: transform 0.2s; }
+        .main-btn:active { transform: scale(0.95); }
+        .btn-phone { background: linear-gradient(135deg, #34C759, #28A745); }
+        .btn-wechat { background: linear-gradient(135deg, #07C160, #05A050); }
+        .btn-douyin { background: linear-gradient(135deg, #2C2C2E, #1C1C1E); border: 2px solid #FE2C55;}
+        .btn-sos { background: linear-gradient(135deg, #FF3B30, #D70A01); }
+        .icon-large { font-size: 70px; margin-bottom: 15px; }
+        .text-large { font-size: 28px; font-weight: bold; }
+
+        /* 电话本 */
+        .contacts-header { display: flex; align-items: center; padding: 40px 20px 20px 20px; background: white; border-radius: 0 0 30px 30px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); z-index: 10; }
+        .back-btn { font-size: 20px; font-weight: bold; color: #007AFF; background: #E5F1FF; border: none; border-radius: 15px; padding: 12px 20px; cursor: pointer; }
+        .contacts-title { font-size: 26px; font-weight: bold; margin-left: 15px; color: #333;}
+        .contacts-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; padding: 20px; overflow-y: auto; flex-grow: 1; padding-bottom: 80px; align-content: start;}
+
+        .contact-card { background: white; border-radius: 30px; padding: 25px 10px; display: flex; flex-direction: column; align-items: center; box-shadow: 0 8px 15px rgba(0,0,0,0.06); position: relative; }
+        .contact-card:active { transform: scale(0.98); background: #f9f9f9; }
+        .delete-btn { position: absolute; top: 10px; right: 10px; width: 32px; height: 32px; background: #FF3B30; color: white; border: none; border-radius: 50%; display: flex; justify-content: center; align-items: center; cursor: pointer; font-size: 16px; font-weight: bold; box-shadow: 0 2px 5px rgba(255,59,48,0.3); }
+        .avatar-circle { width: 110px; height: 110px; border-radius: 50%; background-color: #E1BEE7; font-size: 55px; display: flex; justify-content: center; align-items: center; margin-bottom: 15px; border: 4px solid #fff; box-shadow: 0 4px 10px rgba(0,0,0,0.1); background-size: cover; background-position: center; }
+        .contact-name { font-size: 24px; font-weight: bold; color: #333; text-align: center; }
+        .add-card { background: linear-gradient(135deg, #f3e5f5, #ffffff); border: 2px dashed #9C27B0; }
+        
+        /* 极其重要：隐藏原生文件上传框 */
+        #file-uploader { width: 0; height: 0; opacity: 0; position: absolute; z-index: -1; }
+
+        /* 🌟 真正的“苹果风”信息录入弹窗 */
+        .modal-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.6); backdrop-filter: blur(5px);
+            display: flex; justify-content: center; align-items: center;
+            z-index: 999; opacity: 0; visibility: hidden; transition: all 0.3s;
+        }
+        .modal-overlay.active { opacity: 1; visibility: visible; }
+        .modal-content {
+            background: white; width: 85%; border-radius: 30px; padding: 30px 20px;
+            display: flex; flex-direction: column; align-items: center; box-shadow: 0 20px 40px rgba(0,0,0,0.2);
+            transform: translateY(20px); transition: transform 0.3s;
+        }
+        .modal-overlay.active .modal-content { transform: translateY(0); }
+        .modal-title { font-size: 22px; font-weight: bold; margin-bottom: 20px; color: #333; }
+        .modal-input {
+            width: 90%; padding: 15px; border-radius: 15px; border: 2px solid #eee;
+            font-size: 18px; margin-bottom: 15px; background: #F9F9F9;
+        }
+        .modal-input:focus { outline: none; border-color: #007AFF; }
+        .modal-btn-group { display: flex; width: 100%; gap: 15px; margin-top: 10px; }
+        .btn-cancel { flex: 1; padding: 15px; border-radius: 15px; border: none; background: #eee; font-size: 18px; font-weight: bold; color: #666; cursor: pointer; }
+        .btn-confirm { flex: 1; padding: 15px; border-radius: 15px; border: none; background: #007AFF; font-size: 18px; font-weight: bold; color: white; cursor: pointer; }
+    </style>
+</head>
+<body>
+
+    <div class="app-container">
+        <div id="stage-home" class="stage">
+            <div class="launcher-grid">
+                <button class="main-btn btn-phone" onclick="goToContacts()"><div class="icon-large">📞</div><div class="text-large">打电话</div></button>
+                <button class="main-btn btn-wechat" onclick="window.location.href='weixin://'"><div class="icon-large">💬</div><div class="text-large">发微信</div></button>
+                <button class="main-btn btn-douyin" onclick="window.location.href='snssdk1128://'"><div class="icon-large">🎵</div><div class="text-large">看视频</div></button>
+                <button class="main-btn btn-sos" onclick="window.location.href='tel:120'"><div class="icon-large">🆘</div><div class="text-large">呼救120</div></button>
+            </div>
+        </div>
+
+        <div id="stage-contacts" class="stage hidden-stage">
+            <div class="contacts-header">
+                <button class="back-btn" onclick="goToHome()">⬅ 返回</button>
+                <div class="contacts-title">打给谁？</div>
+            </div>
+            <div class="contacts-grid" id="family-grid"></div>
+        </div>
+
+        <input type="file" id="file-uploader" accept="image/*" onchange="handleImageSelected(event)">
+    </div>
+
+    <div id="input-modal" class="modal-overlay">
+        <div class="modal-content">
+            <div class="modal-title">💾 存入新家人信息</div>
+            <input type="text" id="temp-name" class="modal-input" placeholder="输入称呼 (如: 大女儿)">
+            <input type="tel" id="temp-phone" class="modal-input" placeholder="输入电话号码">
+            <div class="modal-btn-group">
+                <button class="btn-cancel" onclick="closeModal()">取消</button>
+                <button class="btn-confirm" onclick="confirmSaveContact()">保存</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let familyMembers = []; 
+        let currentCompressedImage = ""; // 临时存放压扁后的照片
+
+        // 舞台切换
         function goToContacts() { document.getElementById('stage-home').classList.add('hidden-stage'); document.getElementById('stage-contacts').classList.remove('hidden-stage'); loadFamilyData(); }
         function goToHome() { document.getElementById('stage-contacts').classList.add('hidden-stage'); document.getElementById('stage-home').classList.remove('hidden-stage'); }
 
@@ -110,3 +218,4 @@ c换
         window.onload = loadFamilyData;
     </script>
 </body>
+</html>
