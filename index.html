@@ -1,221 +1,562 @@
+
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <meta name="apple-mobile-web-app-title" content="极简生活舱">
-    <title>CareLink | 极简生活舱</title>
-    
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🏆 我的资产排行榜 Pro</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
     <style>
-        /* 基础样式保持不变 */
-        body { background-color: #F0F4F8; font-family: -apple-system, sans-serif; margin: 0; display: flex; justify-content: center; align-items: center; height: 100vh; overflow: hidden; }
-        .app-container { width: 100%; max-width: 400px; height: 100vh; position: relative; background: #F0F4F8; }
-        .stage { position: absolute; top: 0; left: 0; width: 100%; height: 100%; transition: all 0.3s; opacity: 1; visibility: visible; display: flex; flex-direction: column; }
-        .hidden-stage { opacity: 0; visibility: hidden; transform: scale(0.95); }
+        :root { 
+            --up-color: #ff4d4f; --down-color: #52c41a; 
+            --glass-bg: rgba(255, 255, 255, 0.95);
+            --gradient-start: #e0c3fc; --gradient-end: #8ec5fc;
+        }
 
-        /* 主界面 */
-        .launcher-grid { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 20px; flex-grow: 1; padding: 25px; }
-        .main-btn { border-radius: 35px; display: flex; flex-direction: column; justify-content: center; align-items: center; color: white; border: none; cursor: pointer; box-shadow: 0 10px 25px rgba(0,0,0,0.15); transition: transform 0.2s; }
-        .main-btn:active { transform: scale(0.95); }
-        .btn-phone { background: linear-gradient(135deg, #34C759, #28A745); }
-        .btn-wechat { background: linear-gradient(135deg, #07C160, #05A050); }
-        .btn-douyin { background: linear-gradient(135deg, #2C2C2E, #1C1C1E); border: 2px solid #FE2C55;}
-        .btn-sos { background: linear-gradient(135deg, #FF3B30, #D70A01); }
-        .icon-large { font-size: 70px; margin-bottom: 15px; }
-        .text-large { font-size: 28px; font-weight: bold; }
-
-        /* 电话本 */
-        .contacts-header { display: flex; align-items: center; padding: 40px 20px 20px 20px; background: white; border-radius: 0 0 30px 30px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); z-index: 10; }
-        .back-btn { font-size: 20px; font-weight: bold; color: #007AFF; background: #E5F1FF; border: none; border-radius: 15px; padding: 12px 20px; cursor: pointer; }
-        .contacts-title { font-size: 26px; font-weight: bold; margin-left: 15px; color: #333;}
-        .contacts-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; padding: 20px; overflow-y: auto; flex-grow: 1; padding-bottom: 80px; align-content: start;}
-
-        .contact-card { background: white; border-radius: 30px; padding: 25px 10px; display: flex; flex-direction: column; align-items: center; box-shadow: 0 8px 15px rgba(0,0,0,0.06); position: relative; }
-        .contact-card:active { transform: scale(0.98); background: #f9f9f9; }
-        .delete-btn { position: absolute; top: 10px; right: 10px; width: 32px; height: 32px; background: #FF3B30; color: white; border: none; border-radius: 50%; display: flex; justify-content: center; align-items: center; cursor: pointer; font-size: 16px; font-weight: bold; box-shadow: 0 2px 5px rgba(255,59,48,0.3); }
-        .avatar-circle { width: 110px; height: 110px; border-radius: 50%; background-color: #E1BEE7; font-size: 55px; display: flex; justify-content: center; align-items: center; margin-bottom: 15px; border: 4px solid #fff; box-shadow: 0 4px 10px rgba(0,0,0,0.1); background-size: cover; background-position: center; }
-        .contact-name { font-size: 24px; font-weight: bold; color: #333; text-align: center; }
-        .add-card { background: linear-gradient(135deg, #f3e5f5, #ffffff); border: 2px dashed #9C27B0; }
+        body { 
+            background: linear-gradient(135deg, var(--gradient-start) 0%, var(--gradient-end) 100%);
+            min-height: 100vh; font-family: 'PingFang SC', sans-serif; margin: 0; padding: 20px; color: #333;
+        }
         
-        /* 极其重要：隐藏原生文件上传框 */
-        #file-uploader { width: 0; height: 0; opacity: 0; position: absolute; z-index: -1; }
+        .page-header { text-align: center; margin-bottom: 35px; }
+        .page-header h1 { font-size: 2.8rem; font-weight: 900; margin: 0; color: #1a2a3a; text-shadow: 0 4px 12px rgba(0,0,0,0.1); }
+        .page-header .subtitle { font-size: 1.1rem; color: #4a4a4a; margin-top: 10px; font-weight: 500; }
 
-        /* 🌟 真正的“苹果风”信息录入弹窗 */
-        .modal-overlay {
-            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
-            background: rgba(0,0,0,0.6); backdrop-filter: blur(5px);
-            display: flex; justify-content: center; align-items: center;
-            z-index: 999; opacity: 0; visibility: hidden; transition: all 0.3s;
+        .summary-wrapper { 
+            max-width: 1000px; margin: 0 auto 30px; background: var(--glass-bg); padding: 25px; border-radius: 24px; 
+            box-shadow: 0 10px 30px rgba(0,0,0,0.12); display: grid; grid-template-columns: 1.2fr 1fr; gap: 40px; align-items: center;
         }
-        .modal-overlay.active { opacity: 1; visibility: visible; }
-        .modal-content {
-            background: white; width: 85%; border-radius: 30px; padding: 30px 20px;
-            display: flex; flex-direction: column; align-items: center; box-shadow: 0 20px 40px rgba(0,0,0,0.2);
-            transform: translateY(20px); transition: transform 0.3s;
+        .summary-left { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+        .summary-item { text-align: center; }
+        .summary-item .label { font-size: 0.9rem; color: #666; }
+        .summary-item .value { font-size: 1.8rem; font-weight: 800; margin-top: 5px; }
+
+        .pie-chart-container { 
+            position: relative; height: 280px; display: flex; align-items: center; justify-content: center;
         }
-        .modal-overlay.active .modal-content { transform: translateY(0); }
-        .modal-title { font-size: 22px; font-weight: bold; margin-bottom: 20px; color: #333; }
-        .modal-input {
-            width: 90%; padding: 15px; border-radius: 15px; border: 2px solid #eee;
-            font-size: 18px; margin-bottom: 15px; background: #F9F9F9;
+        #assetPieChart { max-width: 100%; }
+
+        @media (max-width: 768px) {
+            .summary-wrapper { grid-template-columns: 1fr; gap: 20px; }
+            .summary-left { grid-template-columns: 1fr 1fr; }
+            .pie-chart-container { height: 240px; }
         }
-        .modal-input:focus { outline: none; border-color: #007AFF; }
-        .modal-btn-group { display: flex; width: 100%; gap: 15px; margin-top: 10px; }
-        .btn-cancel { flex: 1; padding: 15px; border-radius: 15px; border: none; background: #eee; font-size: 18px; font-weight: bold; color: #666; cursor: pointer; }
-        .btn-confirm { flex: 1; padding: 15px; border-radius: 15px; border: none; background: #007AFF; font-size: 18px; font-weight: bold; color: white; cursor: pointer; }
+
+        .add-fund-area { text-align: center; margin-bottom: 30px; }
+        .add-fund-area input { padding: 12px 25px; border: none; border-radius: 25px; width: 200px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); outline: none; }
+        .add-fund-area button { padding: 12px 30px; border-radius: 25px; border: none; background: #6a11cb; color: white; font-weight: bold; cursor: pointer; margin-left: 10px; }
+
+        .grid-container { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 25px; max-width: 1400px; margin: 0 auto; }
+        
+        .fund-card { 
+            background: var(--glass-bg); border-radius: 20px; padding: 20px; position: relative;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.06); border: 1px solid rgba(255,255,255,0.4);
+        }
+
+        .fund-main-info { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 15px; }
+        .fund-name { font-weight: bold; font-size: 1.1rem; color: #2c3e50; line-height: 1.3; }
+        .gszzl { font-size: 1.6rem; font-weight: 900; }
+
+        .info-section { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 15px; }
+        .info-box { background: rgba(0,0,0,0.04); padding: 10px; border-radius: 12px; }
+        .info-label { font-size: 11px; color: #888; margin-bottom: 3px; }
+        .info-val { font-size: 14px; font-weight: 700; }
+
+        .input-controls { border-top: 1px dashed #ddd; padding-top: 15px; margin-top: 5px; }
+        .input-group { margin-bottom: 10px; }
+        .input-group label { display: block; font-size: 11px; color: #94a3b8; margin-bottom: 4px; }
+        .input-group input { width: 100%; padding: 8px 12px; border: 1px solid #ddd; border-radius: 8px; box-sizing: border-box; font-size: 13px; outline: none; }
+        .input-group input:focus { border-color: #6a11cb; background: #fff; }
+
+        .btn-save { width: 100%; padding: 10px; border-radius: 10px; border: none; background: #6a11cb; color: white; cursor: pointer; font-size: 13px; font-weight: bold; display: none; margin-top: 5px; }
+
+        .del-button { position: absolute; top: 15px; right: 15px; color: #cbd5e1; cursor: pointer; border: none; background: none; font-size: 18px; }
+        .up { color: var(--up-color); }
+        .down { color: var(--down-color); }
+
+        /* 赛道标签样式 */
+        .tag-label {
+            display: inline-block; font-size: 11px; padding: 4px 10px; border-radius: 12px;
+            margin: 3px 3px 3px 0; background: #e6f7ff; color: #1890ff; font-weight: 500;
+            cursor: pointer; transition: all 0.2s;
+        }
+        .tag-label:hover { background: #bae7ff; }
+
+        .tag-container { margin-bottom: 12px; min-height: 30px; }
+        .tag-edit-area { margin: 10px 0; padding: 10px; background: #fafafa; border-radius: 8px; display: none; }
+        .tag-edit-input { 
+            width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 6px; 
+            box-sizing: border-box; font-size: 12px; margin-bottom: 8px;
+        }
+        .tag-preset-list { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+        .tag-preset-btn {
+            padding: 4px 12px; border: 1px solid #ddd; background: white; border-radius: 12px;
+            font-size: 12px; cursor: pointer; transition: all 0.2s;
+        }
+        .tag-preset-btn:hover { background: #e6f7ff; border-color: #1890ff; color: #1890ff; }
+        .tag-edit-buttons { display: flex; gap: 8px; }
+        .tag-edit-btn { flex: 1; padding: 6px; border: none; border-radius: 6px; font-size: 12px; cursor: pointer; }
+        .tag-edit-btn-primary { background: #1890ff; color: white; }
+        .tag-edit-btn-secondary { background: #ddd; }
+
+        /* 赛道统计区域 */
+        .track-stats-wrapper { 
+            max-width: 1200px; margin: 20px auto 30px; background: var(--glass-bg); padding: 20px; 
+            border-radius: 20px; box-shadow: 0 8px 20px rgba(0,0,0,0.06);
+        }
+        .track-stats-title { font-size: 14px; font-weight: bold; color: #333; margin-bottom: 12px; }
+        .track-stats-container { display: flex; gap: 15px; flex-wrap: wrap; }
+        .track-stat-item { 
+            padding: 10px 15px; background: rgba(0,0,0,0.04); border-radius: 12px; 
+            min-width: 150px; text-align: center; cursor: pointer; transition: all 0.2s;
+            border: 2px solid transparent;
+        }
+        .track-stat-item:hover { background: rgba(0,0,0,0.06); }
+        .track-stat-item.active { background: #e6f7ff; border-color: #1890ff; }
+        .track-stat-item .stat-name { font-size: 13px; color: #666; margin-bottom: 5px; }
+        .track-stat-item .stat-value { font-size: 16px; font-weight: 800; }
+
+        /* 按钮通用样式 */
+        .filter-toggle, .sort-toggle { 
+            display: inline-block; padding: 6px 14px; background: #f0f2f5; border: 1px solid #ddd; 
+            border-radius: 6px; font-size: 12px; cursor: pointer; margin-left: 10px; transition: all 0.2s;
+            margin-bottom: 10px;
+        }
+        .filter-toggle:hover, .sort-toggle:hover { background: #e6e8eb; }
+        
+        /* 筛选按钮高亮颜色 */
+        .filter-toggle.active { background: #1890ff; color: white; border-color: #1890ff; }
+        
+        /* 排序按钮高亮颜色（换个紫色系区分功能） */
+        .sort-toggle.active { background: #9b59b6; color: white; border-color: #9b59b6; font-weight: bold;}
+        
+        .control-panel { text-align: center; margin-bottom: 20px; padding: 15px; background: var(--glass-bg); border-radius: 15px; max-width: 1400px; margin-left: auto; margin-right: auto;}
     </style>
 </head>
 <body>
 
-    <div class="app-container">
-        <div id="stage-home" class="stage">
-            <div class="launcher-grid">
-                <button class="main-btn btn-phone" onclick="goToContacts()"><div class="icon-large">📞</div><div class="text-large">打电话</div></button>
-                <button class="main-btn btn-wechat" onclick="window.location.href='weixin://'"><div class="icon-large">💬</div><div class="text-large">发微信</div></button>
-                <button class="main-btn btn-douyin" onclick="window.location.href='snssdk1128://'"><div class="icon-large">🎵</div><div class="text-large">看视频</div></button>
-                <button class="main-btn btn-sos" onclick="window.location.href='tel:120'"><div class="icon-large">🆘</div><div class="text-large">呼救120</div></button>
-            </div>
+<div class="page-header">
+    <h1>🚀 我的基金实时追踪</h1>
+    <div class="subtitle">洞悉每一刻的财富波动</div>
+</div>
+
+<div class="summary-wrapper">
+    <div class="summary-left">
+        <div class="summary-item">
+            <div class="label">今日预估盈亏 (元)</div>
+            <div id="total-day" class="value">0.00</div>
         </div>
-
-        <div id="stage-contacts" class="stage hidden-stage">
-            <div class="contacts-header">
-                <button class="back-btn" onclick="goToHome()">⬅ 返回</button>
-                <div class="contacts-title">打给谁？</div>
-            </div>
-            <div class="contacts-grid" id="family-grid"></div>
-        </div>
-
-        <input type="file" id="file-uploader" accept="image/*" onchange="handleImageSelected(event)">
-    </div>
-
-    <div id="input-modal" class="modal-overlay">
-        <div class="modal-content">
-            <div class="modal-title">💾 存入新家人信息</div>
-            <input type="text" id="temp-name" class="modal-input" placeholder="输入称呼 (如: 大女儿)">
-            <input type="tel" id="temp-phone" class="modal-input" placeholder="输入电话号码">
-            <div class="modal-btn-group">
-                <button class="btn-cancel" onclick="closeModal()">取消</button>
-                <button class="btn-confirm" onclick="confirmSaveContact()">保存</button>
-            </div>
+        <div class="summary-item">
+            <div class="label">资产总市值 (元)</div>
+            <div id="total-market" class="value">0.00</div>
         </div>
     </div>
+    <div class="pie-chart-container">
+        <canvas id="assetPieChart"></canvas>
+    </div>
+</div>
 
-    <script>
-        let familyMembers = []; 
-        let currentCompressedImage = ""; // 临时存放压扁后的照片
+<div class="add-fund-area">
+    <input type="text" id="newCode" placeholder="输入6位代码">
+    <button onclick="addFund()" style="margin-left: 10px;">追踪</button>
+</div>
 
-        // 舞台切换
-        function goToContacts() { document.getElementById('stage-home').classList.add('hidden-stage'); document.getElementById('stage-contacts').classList.remove('hidden-stage'); loadFamilyData(); }
-        function goToHome() { document.getElementById('stage-contacts').classList.add('hidden-stage'); document.getElementById('stage-home').classList.remove('hidden-stage'); }
+<div class="track-stats-wrapper" id="trackStatsWrapper" style="display: none;">
+    <div class="track-stats-title">📊 赛道行情一览</div>
+    <div class="track-stats-container" id="trackStatsContainer"></div>
+</div>
 
-        // 数据读写
-        function loadFamilyData() { const saved = localStorage.getItem('carelink_contacts'); if (saved) { familyMembers = JSON.parse(saved); } renderFamilyGrid(); }
-        function saveFamilyData() { localStorage.setItem('carelink_contacts', JSON.stringify(familyMembers)); }
+<div class="control-panel">
+    <div style="margin-bottom: 15px;">
+        <span style="font-size: 13px; color: #666; font-weight: bold; margin-right: 5px;">🏷️ 赛道筛选:</span>
+        <button class="filter-toggle" onclick="filterByTrack('all')">全部</button>
+        <div id="filterButtons" style="display: inline-block;" data-currentFilter="all"></div>
+    </div>
+    
+    <div style="border-top: 1px dashed #ddd; padding-top: 15px;">
+        <span style="font-size: 13px; color: #666; font-weight: bold; margin-right: 5px;">⚡ 极速排序:</span>
+        <button class="sort-toggle active" id="sort-default" onclick="changeSort('default')">默认顺序</button>
+        <button class="sort-toggle" id="sort-dayProfit" onclick="changeSort('dayProfit')">今日盈亏</button>
+        <button class="sort-toggle" id="sort-gszzl" onclick="changeSort('gszzl')">今日涨幅</button>
+        <button class="sort-toggle" id="sort-amount" onclick="changeSort('amount')">仓位大小</button>
+        <button class="sort-toggle" id="sort-profitRate" onclick="changeSort('profitRate')">总收益率</button>
+    </div>
+</div>
 
-        // 渲染大头照列表
-        function renderFamilyGrid() {
-            const grid = document.getElementById('family-grid');
-            grid.innerHTML = ''; 
+<div class="grid-container" id="fundGrid"></div>
 
-            familyMembers.forEach(member => {
-                const card = document.createElement('div');
-                card.className = 'contact-card';
-                // 点卡片拨号
-                card.onclick = () => { window.location.href = `tel:${member.phone}`; };
+<script>
+    let myAssets = JSON.parse(localStorage.getItem('my_assets_v7')) || [];
+    let fundStore = {};
+    
+    // 全局排序状态
+    let currentSort = 'default';
+    let sortDesc = true; // true = 降序, false = 升序
 
-                const avatar = document.createElement('div');
-                avatar.className = 'avatar-circle';
-                if (member.avatar) { avatar.style.backgroundImage = `url(${member.avatar})`; } else { avatar.innerText = '📞'; }
+    async function fetchOne(code) {
+        const url = `https://fundgz.1234567.com.cn/js/${code}.js?rt=${Date.now()}`;
+        const proxy = `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(url)}`;
+        try {
+            const res = await fetch(proxy);
+            const text = await res.text();
+            const match = text.match(/\((.*)\)/);
+            if (match) {
+                const newData = JSON.parse(match[1]);
+                if (newData && newData.gszzl !== undefined) {
+                    fundStore[code] = newData;
+                    render();
+                }
+            }
+        } catch (e) {}
+    }
 
-                const nameDiv = document.createElement('div');
-                nameDiv.className = 'contact-name';
-                nameDiv.innerText = member.name;
+    // 切换排序逻辑
+    function changeSort(type) {
+        if (currentSort === type && type !== 'default') {
+            sortDesc = !sortDesc; // 反转升降序
+        } else {
+            currentSort = type;
+            sortDesc = true; // 切换新条件时，默认降序
+        }
 
-                const deleteBtn = document.createElement('button');
-                deleteBtn.className = 'delete-btn';
-                deleteBtn.innerText = '✕';
-                deleteBtn.onclick = (e) => {
-                    e.stopPropagation(); 
-                    if(confirm(`确定要删除 ${member.name} 吗？`)) {
-                        familyMembers = familyMembers.filter(m => m.id !== member.id);
-                        saveFamilyData(); renderFamilyGrid();
-                    }
-                };
+        // 更新按钮UI
+        document.querySelectorAll('.sort-toggle').forEach(btn => {
+            btn.classList.remove('active');
+            // 清理原有箭头
+            btn.innerText = btn.innerText.replace(' ↓', '').replace(' ↑', '');
+            
+            // 给当前选中的按钮加上箭头指示
+            if (btn.id === 'sort-' + type && type !== 'default') {
+                btn.innerText += (sortDesc ? ' ↓' : ' ↑');
+            }
+        });
 
-                card.appendChild(deleteBtn);
-                card.appendChild(avatar);
-                card.appendChild(nameDiv);
-                grid.appendChild(card);
+        document.getElementById('sort-' + type).classList.add('active');
+        render();
+    }
+
+    function render() {
+        const grid = document.getElementById('fundGrid');
+        grid.innerHTML = '';
+        let totalDay = 0, totalMarket = 0;
+        let fundList = [];  
+        let trackStats = {};  
+
+        const currentFilter = document.getElementById('filterButtons').dataset.currentFilter || 'all';
+
+        // 1. 数据清洗与预计算 (把所有需要的数值提前算好)
+        let enrichedAssets = myAssets.map(asset => {
+            if (!asset.track) asset.track = [];
+            const data = fundStore[asset.code];
+            if (!data) return null;
+
+            const gsz = parseFloat(data.gsz);
+            const dwjz = parseFloat(data.dwjz);
+            const gszzl = parseFloat(data.gszzl);
+            const amount = asset.amount || 0;
+            const share = amount / gsz;
+            const dayProfit = (gsz - dwjz) * share;
+            
+            const costTotal = amount - (asset.profit || 0);
+            const profitRate = costTotal > 0 ? (((asset.profit || 0) / costTotal) * 100) : 0;
+
+            return { asset, data, gsz, dwjz, gszzl, share, dayProfit, costTotal, profitRate, amount };
+        }).filter(item => item !== null);
+
+        // 2. 统计所有赛道数据（不受后续过滤和排序影响）
+        enrichedAssets.forEach(item => {
+            item.asset.track.forEach(track => {
+                if (!trackStats[track]) trackStats[track] = { profit: 0, amount: 0 };
+                trackStats[track].profit += item.dayProfit;
+                trackStats[track].amount += item.amount;
             });
+        });
 
-            const addCard = document.createElement('div');
-            addCard.className = 'contact-card add-card';
-            addCard.onclick = () => { document.getElementById('file-uploader').click(); }; 
-            addCard.innerHTML = `<div class="avatar-circle" style="background:transparent; border-color:#9C27B0; font-size:45px; color:#9C27B0;">➕</div><div class="contact-name" style="color:#9C27B0;">添加家人</div>`;
-            grid.appendChild(addCard);
+        // 3. 执行赛道筛选
+        if (currentFilter !== 'all') {
+            enrichedAssets = enrichedAssets.filter(item => item.asset.track.includes(currentFilter));
         }
 
-        // --- 🌟 核心修复：图片处理与弹窗 ---
+        // 4. 执行极速排序逻辑
+        if (currentSort !== 'default') {
+            enrichedAssets.sort((a, b) => {
+                let valA = a[currentSort];
+                let valB = b[currentSort];
+                
+                // 处理可能是 NaN 的情况，当做 0 处理
+                if (isNaN(valA)) valA = 0;
+                if (isNaN(valB)) valB = 0;
+                
+                return sortDesc ? (valB - valA) : (valA - valB);
+            });
+        }
+
+        // 5. 渲染卡片 HTML
+        enrichedAssets.forEach(item => {
+            const { asset, data, gsz, gszzl, dayProfit, costTotal, profitRate, amount } = item;
+
+            totalDay += (isNaN(dayProfit) ? 0 : dayProfit);
+            totalMarket += amount;
+
+            fundList.push({ name: data.name, amount: amount });
+
+            const isUp = gszzl >= 0;
+
+            const tagHtml = (asset.track && asset.track.length > 0) ? 
+                `<div class="tag-container">${asset.track.map(tag => `<span class="tag-label">${tag}</span>`).join('')}</div>` 
+                : '';
+
+            grid.innerHTML += `
+                <div class="fund-card">
+                    <button class="del-button" onclick="removeFund('${asset.code}')">✕</button>
+                    <button class="del-button" style="right: 50px; color: #52c41a; font-size: 16px;" onclick="openTagEditor('${asset.code}')" title="编辑赛道">🏷️</button>
+                    <div class="fund-main-info">
+                        <div>
+                            <div class="fund-name">${data.name}</div>
+                            <div style="font-size:12px; color:#999">${data.fundcode}</div>
+                        </div>
+                        <div class="gszzl ${isUp?'up':'down'}">${isUp?'+':''}${gszzl}%</div>
+                    </div>
+
+                    ${tagHtml}
+
+                    <div class="info-section">
+                        <div class="info-box">
+                            <div class="info-label">今日盈亏</div>
+                            <div class="info-val ${dayProfit>=0?'up':'down'}">${dayProfit>=0?'+':''}${dayProfit.toFixed(2)}</div>
+                        </div>
+                        <div class="info-box">
+                            <div class="info-label">持仓收益率</div>
+                            <div class="info-val ${profitRate>=0?'up':'down'}">${profitRate>=0?'+':''}${profitRate.toFixed(2)}%</div>
+                        </div>
+                        <div class="info-box">
+                            <div class="info-label">本金估算</div>
+                            <div class="info-val">¥${costTotal.toFixed(2)}</div>
+                        </div>
+                        <div class="info-box">
+                            <div class="info-label">当前净值</div>
+                            <div class="info-val">${gsz}</div>
+                        </div>
+                    </div>
+
+                    <div class="tag-edit-area" id="tag-edit-${asset.code}">
+                        <input type="text" class="tag-edit-input" placeholder="如: AI人工智能" id="tag-input-${asset.code}">
+                        <div class="tag-preset-list">
+                            ${['AI人工智能', '机器人', '新能源', '宽基', '消费', '医药', '房地产', '科技'].map(tag => 
+                                `<button class="tag-preset-btn" onclick="addTagToFund('${asset.code}', '${tag}')">${tag}</button>`
+                            ).join('')}
+                        </div>
+                        <div class="tag-edit-buttons">
+                            <button class="tag-edit-btn tag-edit-btn-primary" onclick="saveTagEdit('${asset.code}')">保存</button>
+                            <button class="tag-edit-btn tag-edit-btn-secondary" onclick="closeTagEditor('${asset.code}')">取消</button>
+                        </div>
+                    </div>
+
+                    <div class="input-controls">
+                        <div class="input-group">
+                            <label>持有总金额 (App显示的那个)</label>
+                            <input type="number" id="amt-${asset.code}" value="${asset.amount||''}" oninput="showBtn('${asset.code}')" placeholder="如: 10000.50">
+                        </div>
+                        <div class="input-group">
+                            <label>持有总收益 (App显示的那个)</label>
+                            <input type="number" id="pro-${asset.code}" value="${asset.profit||''}" oninput="showBtn('${asset.code}')" placeholder="如: 500.00">
+                        </div>
+                        <button id="btn-${asset.code}" class="btn-save" onclick="saveAsset('${asset.code}')">确认修改并保存</button>
+                    </div>
+                </div>
+            `;
+        });
+
+        document.getElementById('total-day').innerText = (totalDay >= 0 ? '+' : '') + totalDay.toFixed(2);
+        document.getElementById('total-day').className = 'value ' + (totalDay >= 0 ? 'up' : 'down');
+        document.getElementById('total-market').innerText = totalMarket.toFixed(2);
+        document.title = `${totalDay >= 0 ? '+' : ''}${totalDay.toFixed(2)} | 资产实时看板`;
         
-        // 1. 选中照片后触发
-        function handleImageSelected(event) {
-            const file = event.target.files[0];
-            if (!file) return;
+        updateTrackStats(trackStats);
+        updatePieChart(fundList, totalMarket);
+    }
 
-            const reader = new FileReader();
-            reader.onload = function(e) {
-                // 读取完毕后，执行“图片压缩黑科技”
-                compressImage(e.target.result, 300, function(compressedBase64) {
-                    currentCompressedImage = compressedBase64; // 把压缩好的照片存起来
-                    // 弹出我们自己写的高级弹窗
-                    document.getElementById('input-modal').classList.add('active');
-                    event.target.value = ''; // 清空输入框
-                });
-            };
-            reader.readAsDataURL(file);
+    function showBtn(code) { document.getElementById(`btn-${code}`).style.display = 'block'; }
+
+    function saveAsset(code) {
+        const item = myAssets.find(a => a.code === code);
+        if (item) {
+            item.amount = parseFloat(document.getElementById(`amt-${code}`).value) || 0;
+            item.profit = parseFloat(document.getElementById(`pro-${code}`).value) || 0;
+            localStorage.setItem('my_assets_v7', JSON.stringify(myAssets));
+            render();
+        }
+    }
+
+    function addFund() {
+        const code = document.getElementById('newCode').value.trim();
+        if (/^\d{6}$/.test(code) && !myAssets.find(a => a.code === code)) {
+            myAssets.push({ code, amount: 0, profit: 0, track: [] });
+            localStorage.setItem('my_assets_v7', JSON.stringify(myAssets));
+            fetchOne(code);
+            document.getElementById('newCode').value = '';
+        }
+    }
+
+    function removeFund(code) {
+        if(confirm('不再追踪此基金？')){
+            myAssets = myAssets.filter(a => a.code !== code);
+            localStorage.setItem('my_assets_v7', JSON.stringify(myAssets));
+            render();
+        }
+    }
+
+    let pieChart = null;
+
+    function updatePieChart(fundList, totalMarket) {
+        const ctx = document.getElementById('assetPieChart');
+        if (!ctx) return;
+
+        if (fundList.length === 0) {
+            if (pieChart) pieChart.destroy();
+            ctx.style.opacity = '0.5';
+            return;
         }
 
-        // 2. 在弹窗里点击“保存”
-        function confirmSaveContact() {
-            const name = document.getElementById('temp-name').value.trim();
-            const phone = document.getElementById('temp-phone').value.trim();
+        ctx.style.opacity = '1';
 
-            if(!name || !phone) { alert("称呼和电话都要填写哦！"); return; }
+        // 注意：饼图我们强制按照仓位大小降序排列，视觉上更清晰
+        fundList.sort((a, b) => b.amount - a.amount);
 
-            // 存入数组
-            familyMembers.push({ id: Date.now(), name: name, phone: phone, avatar: currentCompressedImage });
-            saveFamilyData(); // 存入浏览器包包
-            renderFamilyGrid(); // 刷新画面
-            closeModal(); // 关掉弹窗
+        const labels = fundList.map((f, idx) => {
+            const percent = totalMarket > 0 ? ((f.amount / totalMarket) * 100).toFixed(1) : 0;
+            return `${f.name.substring(0, 6)}... ${percent}%`;
+        });
+
+        const data = fundList.map(f => f.amount);
+
+        const colors = [
+            '#FF6B6B', '#4ECDC4', '#45B7D1', '#FFA07A', '#98D8C8',
+            '#F7DC6F', '#BB8FCE', '#85C1E2', '#F8B88B', '#A8E6CF'
+        ];
+
+        const backgroundColors = fundList.map((_, idx) => colors[idx % colors.length]);
+        const borderColors = backgroundColors.map(color => color + 'dd');
+
+        if (pieChart) {
+            pieChart.data.labels = labels;
+            pieChart.data.datasets[0].data = data;
+            pieChart.data.datasets[0].backgroundColor = backgroundColors;
+            pieChart.data.datasets[0].borderColor = borderColors;
+            pieChart.update();
+        } else {
+            pieChart = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        data: data,
+                        backgroundColor: backgroundColors,
+                        borderColor: borderColors,
+                        borderWidth: 2,
+                        hoverBorderWidth: 3
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) { return `¥${context.parsed.toFixed(2)}`; }
+                            },
+                            backgroundColor: 'rgba(0, 0, 0, 0.8)',
+                            padding: 12,
+                            borderRadius: 8,
+                            titleColor: '#fff',
+                            bodyColor: '#fff'
+                        }
+                    }
+                }
+            });
+        }
+    }
+
+    function openTagEditor(code) { document.getElementById(`tag-edit-${code}`).style.display = 'block'; }
+    function closeTagEditor(code) { document.getElementById(`tag-edit-${code}`).style.display = 'none'; }
+    function addTagToFund(code, tag) {
+        const input = document.getElementById(`tag-input-${code}`);
+        if (input.value) { input.value += ', ' + tag; } else { input.value = tag; }
+    }
+
+    function saveTagEdit(code) {
+        const asset = myAssets.find(a => a.code === code);
+        if (!asset) return;
+
+        const input = document.getElementById(`tag-input-${code}`);
+        const tags = input.value.split(',').map(t => t.trim()).filter(t => t);
+        asset.track = tags;
+        localStorage.setItem('my_assets_v7', JSON.stringify(myAssets));
+        updateFilterButtons();
+        render();
+        closeTagEditor(code);
+    }
+
+    function updateFilterButtons() {
+        const allTracks = new Set();
+        myAssets.forEach(asset => {
+            if (asset.track) { asset.track.forEach(track => allTracks.add(track)); }
+        });
+
+        const container = document.getElementById('filterButtons');
+        container.innerHTML = Array.from(allTracks).map(track => 
+            `<button class="filter-toggle" onclick="filterByTrack('${track}')">${track}</button>`
+        ).join('');
+    }
+
+    function filterByTrack(track) {
+        document.querySelectorAll('.filter-toggle').forEach(btn => btn.classList.remove('active'));
+        
+        const buttons = document.querySelectorAll('.filter-toggle');
+        buttons.forEach(btn => {
+            if (track === 'all' && btn.textContent === '全部') { btn.classList.add('active'); } 
+            else if (track !== 'all' && btn.textContent === track) { btn.classList.add('active'); }
+        });
+
+        document.getElementById('filterButtons').dataset.currentFilter = track;
+        render();
+    }
+
+    function updateTrackStats(trackStats) {
+        const wrapper = document.getElementById('trackStatsWrapper');
+        const container = document.getElementById('trackStatsContainer');
+
+        if (Object.keys(trackStats).length === 0) {
+            wrapper.style.display = 'none';
+            return;
         }
 
-        // 3. 关闭弹窗并清空输入
-        function closeModal() {
-            document.getElementById('input-modal').classList.remove('active');
-            document.getElementById('temp-name').value = '';
-            document.getElementById('temp-phone').value = '';
-            currentCompressedImage = "";
-        }
+        wrapper.style.display = 'block';
+        let html = '';
+        Object.entries(trackStats).forEach(([track, stats]) => {
+            const isUp = stats.profit >= 0;
+            html += `
+                <div class="track-stat-item" onclick="filterByTrack('${track}')">
+                    <div class="stat-name">${track}</div>
+                    <div class="stat-value ${isUp ? 'up' : 'down'}">${isUp ? '+' : ''}${stats.profit.toFixed(2)}</div>
+                    <div style="font-size: 11px; color: #999; margin-top: 3px;">¥${stats.amount.toFixed(2)}</div>
+                </div>
+            `;
+        });
+        container.innerHTML = html;
+    }
 
-        // 🌟 黑科技：用 Canvas 把大图片缩小（防止撑爆手机存储）
-        function compressImage(base64Str, maxWidth, callback) {
-            let img = new Image();
-            img.src = base64Str;
-            img.onload = function() {
-                let canvas = document.createElement('canvas');
-                let ratio = maxWidth / img.width;
-                canvas.width = maxWidth;
-                canvas.height = img.height * ratio;
-                let ctx = canvas.getContext('2d');
-                ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-                // 输出质量压缩为原来的 60%，体积瞬间变小几十倍
-                callback(canvas.toDataURL('image/jpeg', 0.6)); 
-            };
-        }
-
-        window.onload = loadFamilyData;
-    </script>
+    function init() {
+        updateFilterButtons();
+        setTimeout(() => {
+            const allBtn = document.querySelector('.filter-toggle');
+            if (allBtn) allBtn.classList.add('active');
+        }, 0);
+        myAssets.forEach(a => fetchOne(a.code));
+        setInterval(() => myAssets.forEach(a => fetchOne(a.code)), 60000);
+    }
+    init();
+</script>
 </body>
 </html>
